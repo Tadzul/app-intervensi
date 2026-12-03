@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import * as XLSX from 'xlsx';
 import { useDataStore } from '../store/useDataStore';
-import { StudentPBD, TAHAP1_CLASSES, TAHAP2_CLASSES, TAHAP1_SUBJECTS, TAHAP2_SUBJECTS } from '../types';
+import { StudentPBD, TAHAP1_CLASSES, TAHAP2_CLASSES, TAHAP1_SUBJECTS, TAHAP2_SUBJECTS, canonicalSubjectName, getSubjectTP, parseTPValue } from '../types';
 import { Upload, X, Trash2, Trophy, ArrowDown, Database } from 'lucide-react';
 
 export default function SystemSettings() {
@@ -71,10 +71,13 @@ export default function SystemSettings() {
               }
             }
             
-            if (foundKey && row[foundKey]) {
-              const rawValue = String(row[foundKey]).toUpperCase().replace('TP', '').trim();
-              const val = parseInt(rawValue);
-              if (!isNaN(val) && val >= 1 && val <= 6) {
+            if (!foundKey) {
+              foundKey = Object.keys(row).find(k => canonicalSubjectName(k) === sub);
+            }
+            
+            if (foundKey && row[foundKey] !== undefined && row[foundKey] !== null) {
+              const val = parseTPValue(row[foundKey]);
+              if (val !== undefined) {
                 mpScores[sub] = val;
               }
             }
@@ -107,20 +110,20 @@ export default function SystemSettings() {
     
     // For each subject, find top TP and lowest TP students
     return subjects.map(sub => {
-      const validStudents = existingData.filter(s => s.mataPelajaran[sub] !== undefined);
+      const validStudents = existingData.filter(s => getSubjectTP(s.mataPelajaran, sub) !== undefined);
       if (validStudents.length === 0) return null;
 
       let highestTP = -1;
       let lowestTP = 7;
 
       validStudents.forEach(s => {
-        const val = s.mataPelajaran[sub];
+        const val = getSubjectTP(s.mataPelajaran, sub)!;
         if (val > highestTP) highestTP = val;
         if (val < lowestTP) lowestTP = val;
       });
 
-      const bestStudents = validStudents.filter(s => s.mataPelajaran[sub] === highestTP).map(s => s.nama);
-      const needHelpStudents = validStudents.filter(s => s.mataPelajaran[sub] === lowestTP).map(s => s.nama);
+      const bestStudents = validStudents.filter(s => getSubjectTP(s.mataPelajaran, sub) === highestTP).map(s => s.nama);
+      const needHelpStudents = validStudents.filter(s => getSubjectTP(s.mataPelajaran, sub) === lowestTP).map(s => s.nama);
 
       return {
         subject: sub,

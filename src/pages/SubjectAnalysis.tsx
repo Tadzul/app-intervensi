@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { useDataStore } from '../store/useDataStore';
-import { TAHAP1_CLASSES, TAHAP2_CLASSES, TAHAP1_SUBJECTS, TAHAP2_SUBJECTS, getSubjectTP } from '../types';
+import { TAHAP1_CLASSES, TAHAP2_CLASSES, TAHAP1_SUBJECTS, TAHAP2_SUBJECTS, STANDARD_SUBJECTS, getSubjectTP, normalizeClassName, normalizePbdType } from '../types';
 
 export default function SubjectAnalysis() {
   const { studentsPBD = [] } = useDataStore();
@@ -9,6 +9,7 @@ export default function SubjectAnalysis() {
   const [filterTahun, setFilterTahun] = useState('Semua');
   const [filterKelas, setFilterKelas] = useState('Semua');
   const [filterPbd, setFilterPbd] = useState('PBD Akhir');
+  const [filterSubject, setFilterSubject] = useState('Semua');
 
   // Derive available filters based on selections
   const availableClasses = useMemo(() => {
@@ -24,16 +25,20 @@ export default function SubjectAnalysis() {
 
   const subjectsData = useMemo(() => {
     // Determine which subjects to show
-    let subjectsToShow = [...new Set([...TAHAP1_SUBJECTS, ...TAHAP2_SUBJECTS])];
-    if (filterTahap === 'Tahap 1') subjectsToShow = TAHAP1_SUBJECTS;
-    if (filterTahap === 'Tahap 2') subjectsToShow = TAHAP2_SUBJECTS;
+    let subjectsToShow: string[] = [...STANDARD_SUBJECTS];
+    if (filterSubject !== 'Semua') {
+      subjectsToShow = [filterSubject];
+    } else {
+      if (filterTahap === 'Tahap 1') subjectsToShow = TAHAP1_SUBJECTS;
+      if (filterTahap === 'Tahap 2') subjectsToShow = TAHAP2_SUBJECTS;
+    }
 
     // Filter students
     const filteredStudents = studentsPBD.filter(s => {
-      if (s.pbdType !== filterPbd) return false;
+      if (normalizePbdType(s.pbdType) !== normalizePbdType(filterPbd)) return false;
       if (filterTahap !== 'Semua' && s.tahap !== filterTahap) return false;
-      if (filterTahun !== 'Semua' && !s.kelas.startsWith(filterTahun)) return false;
-      if (filterKelas !== 'Semua' && s.kelas !== filterKelas) return false;
+      if (filterTahun !== 'Semua' && !s.kelas.trim().startsWith(filterTahun)) return false;
+      if (filterKelas !== 'Semua' && normalizeClassName(s.kelas) !== normalizeClassName(filterKelas)) return false;
       return true;
     });
 
@@ -78,7 +83,7 @@ export default function SubjectAnalysis() {
     });
 
     return data.sort((a,b) => a.subject.localeCompare(b.subject));
-  }, [studentsPBD, filterPbd, filterTahap, filterTahun, filterKelas]);
+  }, [studentsPBD, filterPbd, filterTahap, filterTahun, filterKelas, filterSubject]);
 
   // Download CSV
   const exportCSV = () => {
@@ -91,7 +96,7 @@ export default function SubjectAnalysis() {
     const url = window.URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `Analisis_MP_${filterPbd}_${filterTahap}_${filterTahun}_${filterKelas}.csv`;
+    a.download = `Analisis_MP_${filterPbd}_${filterTahap}_${filterTahun}_${filterKelas}_${filterSubject}.csv`;
     a.click();
     window.URL.revokeObjectURL(url);
   };
@@ -115,7 +120,7 @@ export default function SubjectAnalysis() {
       <div className="bg-white p-6 sm:p-8 rounded-2xl shadow-sm border border-slate-100">
         
         {/* Filters */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 border border-slate-200 rounded-xl p-4 bg-slate-50 mb-8 shadow-sm">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 border border-slate-200 rounded-xl p-4 bg-slate-50 mb-8 shadow-sm">
           <div className="space-y-1">
             <label className="text-xs font-bold text-slate-500 uppercase tracking-wide">Pilihan PBD</label>
             <select 
@@ -125,6 +130,19 @@ export default function SubjectAnalysis() {
             >
               <option value="PBD Pertengahan">PBD Pertengahan</option>
               <option value="PBD Akhir">PBD Akhir</option>
+            </select>
+          </div>
+          <div className="space-y-1">
+            <label className="text-xs font-bold text-slate-500 uppercase tracking-wide">Mata Pelajaran</label>
+            <select
+              value={filterSubject}
+              onChange={e => setFilterSubject(e.target.value)}
+              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:ring-2 focus:ring-gold-500 transition-all font-medium text-slate-800"
+            >
+              <option value="Semua">Semua Mata Pelajaran</option>
+              {STANDARD_SUBJECTS.map(sub => (
+                <option key={sub} value={sub}>{sub}</option>
+              ))}
             </select>
           </div>
           <div className="space-y-1">

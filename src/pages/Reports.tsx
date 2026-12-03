@@ -3,7 +3,7 @@ import { useDataStore } from '../store/useDataStore';
 import { Download, Printer, Search, Trash2 } from 'lucide-react';
 import html2canvas from 'html2canvas';
 import { jsPDF } from 'jspdf';
-import { resolveTeacherName, isInterventionByTeacher } from '../types';
+import { resolveTeacherName, isInterventionByTeacher, STANDARD_SUBJECTS, isSameSubject } from '../types';
 
 export default function Reports({ printMode = false }: { printMode?: boolean }) {
   const { teachers, subjects, interventions, isAdmin, deleteIntervention } = useDataStore();
@@ -27,7 +27,7 @@ export default function Reports({ printMode = false }: { printMode?: boolean }) 
       const selectedTeacher = teachers.find(t => String(t.id) === String(filterTeacher));
       const matchesTeacher = !filterTeacher || (selectedTeacher ? isInterventionByTeacher(inv, selectedTeacher) : String(inv.teacherId) === String(filterTeacher));
       const matchesClass = !filterClass || inv.kelas === filterClass;
-      const matchesSubject = !filterSubject || inv.mataPelajaran === filterSubject;
+      const matchesSubject = !filterSubject || isSameSubject(inv.mataPelajaran, filterSubject);
       const matchesPbd = !filterPbdType || inv.pbdType === filterPbdType;
 
       return matchesSearch && matchesTeacher && matchesClass && matchesSubject && matchesPbd;
@@ -35,7 +35,6 @@ export default function Reports({ printMode = false }: { printMode?: boolean }) 
   }, [interventions, teachers, searchTerm, filterTeacher, filterClass, filterSubject, filterPbdType]);
 
   const uniqueClasses = Array.from(new Set(subjects.map(s => s.kelas))).sort();
-  const uniqueSubjects = Array.from(new Set(subjects.map(s => s.mataPelajaran))).sort();
 
   const handlePrint = () => {
     window.print();
@@ -148,8 +147,8 @@ export default function Reports({ printMode = false }: { printMode?: boolean }) 
               onChange={(e) => setFilterSubject(e.target.value)}
               className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:ring-2 focus:ring-gold-500 focus:bg-white transition-all shadow-sm cursor-pointer"
             >
-              <option value="">Semua Subjek</option>
-              {uniqueSubjects.map(s => <option key={s} value={s}>{s}</option>)}
+              <option value="">Semua Mata Pelajaran</option>
+              {STANDARD_SUBJECTS.map(s => <option key={s} value={s}>{s}</option>)}
             </select>
           </div>
 

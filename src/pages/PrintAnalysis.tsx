@@ -1,14 +1,15 @@
 import React, { useState, useMemo } from 'react';
 import { useDataStore } from '../store/useDataStore';
 import { Printer, CheckCircle, Database } from 'lucide-react';
-import { resolveTeacherName, isInterventionByTeacher, Intervention } from '../types';
+import { resolveTeacherName, isInterventionByTeacher, Intervention, STANDARD_SUBJECTS, isSameSubject } from '../types';
 
 export default function PrintAnalysis() {
   const { teachers, subjects, interventions } = useDataStore();
   const [selectedTeacherId, setSelectedTeacherId] = useState('');
   const [filterPbdType, setFilterPbdType] = useState('');
+  const [filterSubject, setFilterSubject] = useState('');
 
-  // 1. Filter interventions by PBD type and validity
+  // 1. Filter interventions by PBD type, subject, and validity
   const visibleInterventions = useMemo(() => {
     return interventions.filter(i => {
       if (!i || !i.kelas || !i.kelas.trim() || !i.mataPelajaran || !i.mataPelajaran.trim()) {
@@ -17,9 +18,12 @@ export default function PrintAnalysis() {
       if (filterPbdType && i.pbdType !== filterPbdType) {
         return false;
       }
+      if (filterSubject && !isSameSubject(i.mataPelajaran, filterSubject)) {
+        return false;
+      }
       return true;
     });
-  }, [interventions, filterPbdType]);
+  }, [interventions, filterPbdType, filterSubject]);
 
   // 2. Group ALL interventions dynamically by teacher
   const teacherGroups = useMemo(() => {
@@ -121,6 +125,19 @@ export default function PrintAnalysis() {
             <option value="">-- Semua Sesi PBD --</option>
             <option value="PBD Pertengahan">PBD Pertengahan</option>
             <option value="PBD Akhir">PBD Akhir</option>
+          </select>
+        </div>
+        <div className="flex-1 w-full space-y-2">
+          <label className="text-sm font-semibold text-slate-700">Pilih Mata Pelajaran</label>
+          <select
+            value={filterSubject}
+            onChange={(e) => setFilterSubject(e.target.value)}
+            className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-gold-500 focus:border-gold-500"
+          >
+            <option value="">-- Semua Mata Pelajaran --</option>
+            {STANDARD_SUBJECTS.map(sub => (
+              <option key={sub} value={sub}>{sub}</option>
+            ))}
           </select>
         </div>
         <div className="flex-1 w-full space-y-2">

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useDataStore } from '../store/useDataStore';
+import { STANDARD_SUBJECTS, isSameSubject, normalizeClassName, normalizePbdType } from '../types';
 import { Plus, Trash2, Edit2, Save, X, Loader2, ChevronLeft, ChevronRight, Search, UserCheck, AlertTriangle } from 'lucide-react';
 
 const CLASSES = [
@@ -11,11 +12,6 @@ const CLASSES = [
   "6 Bitara", "6 Dinamik", "6 Intelek", "6 Pintar", "6 Mahir"
 ];
 
-const SUBJECTS = [
-  "Bahasa Melayu", "Bahasa Inggeris", "Matematik", "Sains",
-  "Pendidikan Islam", "Bahasa Arab", "PSV", "Moral", "PJPK", "Jawi",
-  "Muzik", "RBT", "Sejarah"
-];
 
 const TEACHER_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQlI0JjpoVeIRm94wjOh3G_0zn-2lyZqFJ5x96O73YBpIejb6gcgPmCxjBEiY6BnUINmU71VgMlFfbn/pub?gid=1353344496&single=true&output=csv";
 
@@ -31,7 +27,6 @@ const CARD_THEMES = [
 export default function TeacherRegistration() {
   const { teachers, subjects, addTeacher, updateTeacher, deleteTeacher, addSubject, deleteSubject, isAdmin } = useDataStore();
   const [editingTeacherId, setEditingTeacherId] = useState<string | null>(null);
-  const [activeSubjectDropdown, setActiveSubjectDropdown] = useState<string | null>(null);
 
   const [tName, setTName] = useState('');
   const [tEmail, setTEmail] = useState('');
@@ -134,7 +129,12 @@ export default function TeacherRegistration() {
     if (!sKelas || !sMatapel) return;
     
     // Check if the same subject is registered for the same class and same PBD by any teacher
-    const exists = subjects.some(s => s.kelas === sKelas && s.mataPelajaran === sMatapel && s.pbdType === sPbdType);
+    const exists = subjects.some(
+      s =>
+        normalizeClassName(s.kelas) === normalizeClassName(sKelas) &&
+        isSameSubject(s.mataPelajaran, sMatapel) &&
+        normalizePbdType(s.pbdType) === normalizePbdType(sPbdType)
+    );
     if (exists) {
       alert(`Mata pelajaran '${sMatapel}' untuk kelas '${sKelas}' pada sesi '${sPbdType}' telah didaftarkan. Anda tidak boleh daftar subjek yang sama dalam satu kelas untuk sesi yang sama.`);
       return;
@@ -418,39 +418,18 @@ export default function TeacherRegistration() {
                       ))}
                     </select>
                   </div>
-                  <div className="flex-1 w-full space-y-1.5 relative">
+                  <div className="flex-1 w-full space-y-1.5">
                     <label className="text-xs font-bold text-slate-700 uppercase tracking-wide">Mata Pelajaran</label>
-                    <input 
-                      type="text" 
+                    <select
                       value={sMatapel}
-                      onChange={e => {
-                        setSMatapel(e.target.value);
-                        setActiveSubjectDropdown(teacher.id);
-                      }}
-                      onFocus={() => setActiveSubjectDropdown(teacher.id)}
-                      onBlur={() => setTimeout(() => setActiveSubjectDropdown(null), 200)}
-                      placeholder="Taip untuk cari subjek..."
+                      onChange={e => setSMatapel(e.target.value)}
                       className="w-full px-4 py-2 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-gold-500 focus:border-gold-500 bg-white shadow-sm"
-                    />
-                    {activeSubjectDropdown === teacher.id && sMatapel.length > 0 && (
-                      <div className="absolute z-10 w-full mt-1 bg-white border border-slate-200 rounded-lg shadow-lg max-h-48 overflow-y-auto top-full left-0 hidden-scrollbar">
-                        {SUBJECTS.filter(s => s.toLowerCase().includes(sMatapel.toLowerCase())).map(sub => (
-                          <div 
-                            key={sub}
-                            className="px-4 py-2 text-sm hover:bg-slate-50 cursor-pointer text-slate-700 transition-colors"
-                            onClick={() => {
-                              setSMatapel(sub);
-                              setActiveSubjectDropdown(null);
-                            }}
-                          >
-                            {sub}
-                          </div>
-                        ))}
-                        {SUBJECTS.filter(s => s.toLowerCase().includes(sMatapel.toLowerCase())).length === 0 && (
-                          <div className="px-4 py-2 text-sm text-slate-500 italic">Tiada padanan</div>
-                        )}
-                      </div>
-                    )}
+                    >
+                      <option value="">-- Pilih Mata Pelajaran --</option>
+                      {STANDARD_SUBJECTS.map(sub => (
+                        <option key={sub} value={sub}>{sub}</option>
+                      ))}
+                    </select>
                   </div>
                   <button 
                     onClick={() => handleAddSubject(teacher.id)}

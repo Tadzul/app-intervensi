@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { useDataStore } from '../store/useDataStore';
-import { TAHAP1_SUBJECTS, TAHAP2_SUBJECTS, getSubjectTP } from '../types';
+import { STANDARD_SUBJECTS, getSubjectTP, normalizeClassName, normalizePbdType } from '../types';
 import { User, Filter, ArrowUp, ArrowDown, Search } from 'lucide-react';
 
 export default function StudentAnalysis() {
@@ -13,23 +13,15 @@ export default function StudentAnalysis() {
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
   const [searchQuery, setSearchQuery] = useState('');
 
-  const isTahap1 = ['1', '2', '3'].includes(tahun);
-  const subjectList = isTahap1 ? TAHAP1_SUBJECTS : TAHAP2_SUBJECTS;
-
-  // Make sure selected subject is valid for the selected year
-  React.useEffect(() => {
-    if (!subjectList.includes(mataPelajaran)) {
-      setMataPelajaran(subjectList[0]);
-    }
-  }, [tahun, subjectList, mataPelajaran]);
+  const subjectList = STANDARD_SUBJECTS;
 
   const targetClassName = `${tahun} ${kelas}`;
 
   const filteredData = useMemo(() => {
     let data = studentsPBD.filter(
       (student) =>
-        student.pbdType === pbdType &&
-        student.kelas === targetClassName
+        normalizePbdType(student.pbdType) === normalizePbdType(pbdType) &&
+        normalizeClassName(student.kelas) === normalizeClassName(targetClassName)
     );
 
     if (searchQuery.trim()) {

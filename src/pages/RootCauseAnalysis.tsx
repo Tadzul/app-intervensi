@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { useDataStore } from '../store/useDataStore';
+import { STANDARD_SUBJECTS, isSameSubject } from '../types';
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, Legend } from 'recharts';
 
 const COLORS = ['#0f172a', '#1e293b', '#334155', '#475569', '#64748b', '#94a3b8', '#eab308', '#facc15', '#10b981', '#ef4444'];
@@ -7,11 +8,15 @@ const COLORS = ['#0f172a', '#1e293b', '#334155', '#475569', '#64748b', '#94a3b8'
 export default function RootCauseAnalysis() {
   const { interventions } = useDataStore();
   const [filterPbdType, setFilterPbdType] = useState<string>('');
+  const [filterSubject, setFilterSubject] = useState<string>('');
 
   const filteredInterventions = useMemo(() => {
-    if (!filterPbdType) return interventions;
-    return interventions.filter(i => i.pbdType === filterPbdType);
-  }, [interventions, filterPbdType]);
+    return interventions.filter(i => {
+      if (filterPbdType && i.pbdType !== filterPbdType) return false;
+      if (filterSubject && !isSameSubject(i.mataPelajaran, filterSubject)) return false;
+      return true;
+    });
+  }, [interventions, filterPbdType, filterSubject]);
 
   const causesData = useMemo(() => {
     const causes: Record<string, number> = {};
@@ -41,17 +46,32 @@ export default function RootCauseAnalysis() {
         <p className="text-slate-500">Menganalisis punca utama kelemahan murid.</p>
       </div>
 
-      <div className="bg-white p-4 rounded-xl shadow-sm border border-slate-200 flex items-center space-x-4 max-w-sm">
-        <label className="text-sm font-semibold text-slate-700 whitespace-nowrap">Sesi PBD:</label>
-        <select 
-          value={filterPbdType}
-          onChange={e => setFilterPbdType(e.target.value)}
-          className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:ring-2 focus:ring-gold-500 transition-all font-medium text-slate-800"
-        >
-          <option value="">Semua Sesi</option>
-          <option value="PBD Pertengahan">PBD Pertengahan</option>
-          <option value="PBD Akhir">PBD Akhir</option>
-        </select>
+      <div className="bg-white p-4 rounded-xl shadow-sm border border-slate-200 flex flex-col sm:flex-row items-stretch sm:items-center gap-4 max-w-2xl">
+        <div className="flex items-center space-x-3 flex-1">
+          <label className="text-sm font-semibold text-slate-700 whitespace-nowrap">Sesi PBD:</label>
+          <select 
+            value={filterPbdType}
+            onChange={e => setFilterPbdType(e.target.value)}
+            className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:ring-2 focus:ring-gold-500 transition-all font-medium text-slate-800"
+          >
+            <option value="">Semua Sesi</option>
+            <option value="PBD Pertengahan">PBD Pertengahan</option>
+            <option value="PBD Akhir">PBD Akhir</option>
+          </select>
+        </div>
+        <div className="flex items-center space-x-3 flex-1">
+          <label className="text-sm font-semibold text-slate-700 whitespace-nowrap">Mata Pelajaran:</label>
+          <select
+            value={filterSubject}
+            onChange={e => setFilterSubject(e.target.value)}
+            className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:ring-2 focus:ring-gold-500 transition-all font-medium text-slate-800"
+          >
+            <option value="">Semua Mata Pelajaran</option>
+            {STANDARD_SUBJECTS.map(sub => (
+              <option key={sub} value={sub}>{sub}</option>
+            ))}
+          </select>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">

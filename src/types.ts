@@ -57,14 +57,29 @@ export const TAHAP2_CLASSES = [
   "6 Bitara", "6 Dinamik", "6 Intelek", "6 Pintar", "6 Mahir"
 ];
 
+export const STANDARD_SUBJECTS = [
+  "Bahasa Melayu",
+  "Bahasa Inggeris",
+  "Matematik",
+  "Sains",
+  "Muzik",
+  "Pendidikan Islam",
+  "Bahasa Arab",
+  "RBT",
+  "PJPK",
+  "Sejarah",
+  "Moral",
+  "PSV"
+] as const;
+
 export const TAHAP1_SUBJECTS = [
-  "Bahasa Melayu", "Bahasa Inggeris", "Matematik", "Sains", "PSV", 
-  "Bahasa Arab", "PJPK", "Moral", "Muzik", "Pendidikan Islam"
+  "Bahasa Melayu", "Bahasa Inggeris", "Matematik", "Sains", "Muzik",
+  "Pendidikan Islam", "Bahasa Arab", "PJPK", "Moral", "PSV"
 ];
 
 export const TAHAP2_SUBJECTS = [
-  "Bahasa Melayu", "Bahasa Inggeris", "Matematik", "Sains", "PSV", 
-  "Bahasa Arab", "PJPK", "Moral", "Muzik", "Pendidikan Islam", "RBT", "Sejarah"
+  "Bahasa Melayu", "Bahasa Inggeris", "Matematik", "Sains", "Muzik",
+  "Pendidikan Islam", "Bahasa Arab", "RBT", "PJPK", "Sejarah", "Moral", "PSV"
 ];
 
 export const PANITIA_LIST = [
@@ -82,44 +97,106 @@ export const PANITIA_LIST = [
   "PANITIA MORAL"
 ] as const;
 
+export function normalizeClassName(kelas: string): string {
+  if (!kelas) return '';
+  return String(kelas).trim().replace(/\s+/g, ' ').toLowerCase();
+}
+
+export function normalizePbdType(pbdType: string): 'PBD Pertengahan' | 'PBD Akhir' | string {
+  if (!pbdType) return '';
+  const clean = String(pbdType).trim().replace(/\s+/g, ' ').toLowerCase();
+  if (clean.includes('akhir') || clean === 'pbd 2' || clean === 'pbd2') {
+    return 'PBD Akhir';
+  }
+  if (clean.includes('pertengahan') || clean.includes('tengah') || clean === 'pbd 1' || clean === 'pbd1') {
+    return 'PBD Pertengahan';
+  }
+  return String(pbdType).trim();
+}
+
+export function parseTPValue(raw: unknown): number | undefined {
+  if (raw === undefined || raw === null || raw === '') return undefined;
+  if (typeof raw === 'number') {
+    return !isNaN(raw) && raw >= 1 && raw <= 6 ? raw : undefined;
+  }
+  const str = String(raw).trim();
+  const match = str.match(/^(?:TP\s*)?([1-6])$/i);
+  if (match) {
+    return parseInt(match[1], 10);
+  }
+  return undefined;
+}
+
 export function canonicalSubjectName(subject: string): string {
   if (!subject) return '';
   const s = subject.toLowerCase().trim().replace(/\s+/g, ' ');
 
-  if (s === 'bm' || s.includes('bahasa melayu') || s.includes('bahasa malaysia') || s === 'b.melayu' || s === 'b melayu') {
+  if (
+    s === 'bm' || s === 'b.m' || s === 'b.melayu' || s === 'b melayu' ||
+    s.includes('bahasa melayu') || s.includes('bahasa malaysia')
+  ) {
     return 'Bahasa Melayu';
   }
-  if (s === 'bi' || s.includes('bahasa inggeris') || s.includes('english') || s === 'b.inggeris' || s === 'b inggeris') {
+  if (
+    s === 'bi' || s === 'b.i' || s === 'b.inggeris' || s === 'b inggeris' ||
+    s.includes('bahasa inggeris') || s.includes('english')
+  ) {
     return 'Bahasa Inggeris';
   }
-  if (s === 'mt' || s.includes('matematik') || s.includes('math')) {
+  if (
+    s === 'mt' || s === 'mm' || s === 'mat' || s === 'maths' ||
+    s.includes('matematik') || s.includes('matematk') || s.includes('math')
+  ) {
     return 'Matematik';
   }
-  if (s === 'sn' || s.includes('sains') || s.includes('science')) {
+  if (
+    s === 'sn' || s === 'sc' || s === 'sai' ||
+    s.includes('sains') || s.includes('science')
+  ) {
     return 'Sains';
   }
-  if (s === 'ba' || s.includes('bahasa arab') || s === 'b.arab' || s === 'b arab') {
+  if (
+    s === 'ba' || s === 'ar' || s === 'b.a' || s === 'b.arab' || s === 'b arab' ||
+    s.includes('bahasa arab') || s === 'arab'
+  ) {
     return 'Bahasa Arab';
   }
-  if (s === 'pi' || s === 'pa' || s.includes('pendidikan islam') || s.includes('agama islam') || s.includes('pend islam')) {
+  if (
+    s === 'pi' || s === 'pa' || s === 'pai' || s === 'p.i' ||
+    s === 'p.islam' || s === 'p islam' || s === 'pend. islam' || s === 'pend islam' ||
+    s.includes('pendidikan islam') || s.includes('agama islam') || s.includes('pend islam') || s === 'islam'
+  ) {
     return 'Pendidikan Islam';
   }
-  if (s === 'pjpk' || s === 'pjk' || s === 'pj' || s === 'pk' || s.includes('jasmani') || s.includes('kesihatan')) {
+  if (
+    s === 'pjpk' || s === 'pjk' || s === 'pj' || s === 'pk' ||
+    s.includes('jasmani') || s.includes('kesihatan')
+  ) {
     return 'PJPK';
   }
-  if (s === 'psv' || s.includes('seni') || s.includes('visual') || s === 'p.seni') {
+  if (
+    s === 'psv' || s === 'p.seni' || s === 'p seni' || s === 'pend seni' ||
+    s.includes('seni') || s.includes('visual')
+  ) {
     return 'PSV';
   }
-  if (s === 'rbt' || s.includes('reka bentuk')) {
+  if (s === 'rbt' || s.includes('reka bentuk') || s.includes('rekabentuk')) {
     return 'RBT';
   }
   if (s === 'sej' || s.includes('sejarah')) {
     return 'Sejarah';
   }
-  if (s === 'muzik' || s.includes('muzik') || s === 'mz') {
+  if (
+    s === 'muzik' || s === 'mz' || s === 'pmz' ||
+    s === 'p.muzik' || s === 'p muzik' || s === 'pend muzik' || s === 'pend. muzik' ||
+    s.includes('muzik') || s.includes('music')
+  ) {
     return 'Muzik';
   }
-  if (s === 'moral' || s.includes('moral')) {
+  if (
+    s === 'moral' || s === 'pm' || s === 'p.moral' || s === 'p moral' ||
+    s === 'pend moral' || s === 'pend. moral' || s.includes('moral')
+  ) {
     return 'Moral';
   }
 
@@ -139,8 +216,8 @@ export function getSubjectTP(
   if (!mataPelajaranMap || typeof mataPelajaranMap !== 'object') return undefined;
 
   if (mataPelajaranMap[targetSubject] !== undefined) {
-    const val = Number(mataPelajaranMap[targetSubject]);
-    if (!isNaN(val) && val > 0) return val;
+    const val = parseTPValue(mataPelajaranMap[targetSubject]);
+    if (val !== undefined) return val;
   }
 
   const targetClean = targetSubject.toLowerCase().trim();
@@ -149,15 +226,15 @@ export function getSubjectTP(
 
   for (const k of keys) {
     if (k.toLowerCase().trim() === targetClean) {
-      const val = Number(mataPelajaranMap[k]);
-      if (!isNaN(val) && val > 0) return val;
+      const val = parseTPValue(mataPelajaranMap[k]);
+      if (val !== undefined) return val;
     }
   }
 
   for (const k of keys) {
     if (canonicalSubjectName(k) === targetCanon) {
-      const val = Number(mataPelajaranMap[k]);
-      if (!isNaN(val) && val > 0) return val;
+      const val = parseTPValue(mataPelajaranMap[k]);
+      if (val !== undefined) return val;
     }
   }
 
@@ -168,44 +245,45 @@ export function matchesPanitia(subjectName: string, panitiaName: string): boolea
   if (!subjectName) return false;
   if (!panitiaName || panitiaName === "Semua Panitia") return true;
 
+  const canon = canonicalSubjectName(subjectName);
   const s = subjectName.toLowerCase().trim();
   const p = panitiaName.toUpperCase().trim();
 
   if (p === "PANITIA BAHASA MELAYU") {
-    return s.includes("bahasa melayu") || s === "bm";
+    return canon === "Bahasa Melayu" || s.includes("bahasa melayu") || s === "bm";
   }
   if (p === "PANITIA BAHASA INGGERIS") {
-    return s.includes("bahasa inggeris") || s === "bi" || s.includes("english");
+    return canon === "Bahasa Inggeris" || s.includes("bahasa inggeris") || s === "bi" || s.includes("english");
   }
   if (p === "PANITIA SAINS") {
-    return s.includes("sains") || s === "sn" || s.includes("science");
+    return canon === "Sains" || s.includes("sains") || s === "sn" || s.includes("science");
   }
   if (p === "PANITIA MATEMATIK") {
-    return s.includes("matematik") || s === "mt" || s.includes("math");
+    return canon === "Matematik" || s.includes("matematik") || s === "mt" || s === "mm" || s.includes("math");
   }
   if (p === "PANITIA SEJARAH") {
-    return s.includes("sejarah") || s === "sej";
+    return canon === "Sejarah" || s.includes("sejarah") || s === "sej";
   }
   if (p === "PANITIA AGAMA ISLAM") {
-    return s.includes("pendidikan islam") || s.includes("agama islam") || s.includes("pi") || s === "pa";
+    return canon === "Pendidikan Islam" || s.includes("pendidikan islam") || s.includes("agama islam") || s.includes("pi") || s === "pa" || s === "pai";
   }
   if (p === "PANITIA PJPK") {
-    return s.includes("pjpk") || s.includes("pj") || s.includes("pk") || s.includes("jasmani") || s.includes("kesihatan");
+    return canon === "PJPK" || s.includes("pjpk") || s.includes("pj") || s.includes("pk") || s.includes("jasmani") || s.includes("kesihatan");
   }
   if (p === "PANITIA MUZIK") {
-    return s.includes("muzik");
+    return canon === "Muzik" || s.includes("muzik") || s === "pmz" || s === "mz";
   }
   if (p === "PANITIA RBT") {
-    return s.includes("rbt") || s.includes("reka bentuk");
+    return canon === "RBT" || s.includes("rbt") || s.includes("reka bentuk");
   }
   if (p === "PANITIA BAHASA ARAB") {
-    return s.includes("bahasa arab") || s === "ba";
+    return canon === "Bahasa Arab" || s.includes("bahasa arab") || s === "ba" || s === "ar";
   }
   if (p === "PANITIA PSV") {
-    return s.includes("psv") || s.includes("seni") || s.includes("visual");
+    return canon === "PSV" || s.includes("psv") || s.includes("seni") || s.includes("visual");
   }
   if (p === "PANITIA MORAL") {
-    return s.includes("moral");
+    return canon === "Moral" || s.includes("moral") || s === "pm";
   }
 
   const cleanP = p.replace("PANITIA ", "").toLowerCase();

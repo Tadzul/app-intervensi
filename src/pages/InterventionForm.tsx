@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useDataStore } from '../store/useDataStore';
-import { PUNCA_OPTIONS, PELAN_OPTIONS, Intervention, isInterventionByTeacher, getSubjectTP } from '../types';
+import { PUNCA_OPTIONS, PELAN_OPTIONS, Intervention, isInterventionByTeacher, getSubjectTP, canonicalSubjectName, isSameSubject, normalizeClassName, normalizePbdType } from '../types';
 import { CheckCircle2, AlertCircle } from 'lucide-react';
 
 export default function InterventionForm() {
@@ -39,9 +39,9 @@ export default function InterventionForm() {
     const currentTeacher = teachers.find(t => String(t.id) === String(selectedTeacherId));
     const hasIntervention = interventions.some(inv => 
       (currentTeacher ? isInterventionByTeacher(inv, currentTeacher) : String(inv.teacherId) === String(s.teacherId)) && 
-      inv.kelas === s.kelas && 
-      inv.mataPelajaran === s.mataPelajaran &&
-      inv.pbdType === s.pbdType
+      normalizeClassName(inv.kelas) === normalizeClassName(s.kelas) && 
+      isSameSubject(inv.mataPelajaran, s.mataPelajaran) &&
+      normalizePbdType(inv.pbdType) === normalizePbdType(s.pbdType)
     );
     return !hasIntervention;
   });
@@ -51,13 +51,18 @@ export default function InterventionForm() {
   // Auto populate TP when subject selected
   React.useEffect(() => {
     if (selectedSubject) {
-      const classStudents = studentsPBD.filter(s => s.kelas === selectedSubject.kelas);
-      
-      if (classStudents.length > 0) {
-        const targetStudents = classStudents.filter(s => s.pbdType === selectedSubject.pbdType);
+      const classStudents = studentsPBD.filter(
+        s => normalizeClassName(s.kelas) === normalizeClassName(selectedSubject.kelas)
+      );
 
-        const subjName = selectedSubject.mataPelajaran;
-        let cTp1 = 0, cTp2 = 0, cTp3 = 0, cTp4 = 0, cTp5 = 0, cTp6 = 0;
+      let cTp1 = 0, cTp2 = 0, cTp3 = 0, cTp4 = 0, cTp5 = 0, cTp6 = 0;
+
+      if (classStudents.length > 0) {
+        const targetStudents = classStudents.filter(
+          s => normalizePbdType(s.pbdType) === normalizePbdType(selectedSubject.pbdType)
+        );
+
+        const subjName = canonicalSubjectName(selectedSubject.mataPelajaran);
 
         targetStudents.forEach(stu => {
           const tpScore = getSubjectTP(stu.mataPelajaran, subjName);
@@ -68,14 +73,14 @@ export default function InterventionForm() {
           else if (tpScore === 5) cTp5++;
           else if (tpScore === 6) cTp6++;
         });
-
-        setTp1(cTp1);
-        setTp2(cTp2);
-        setTp3(cTp3);
-        setTp4(cTp4);
-        setTp5(cTp5);
-        setTp6(cTp6);
       }
+
+      setTp1(cTp1);
+      setTp2(cTp2);
+      setTp3(cTp3);
+      setTp4(cTp4);
+      setTp5(cTp5);
+      setTp6(cTp6);
     }
   }, [selectedSubject, studentsPBD]);
 
